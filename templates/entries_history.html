@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Entries History - {{ user.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Entries History</h1>
+        <p class="page-subtitle">View and manage all guest entries</p>
+    </div>
+    <a href="/guest-entry" class="btn btn-primary">New Entry</a>
+</div>
+
+<div class="filters-bar">
+    <div class="filter-group">
+        <input
+            class="form-input"
+            type="date"
+            id="filter-date"
+            title="Filter by date"
+        >
+        <select class="form-input" id="filter-status">
+            <option value="">All Status</option>
+            <option value="checked-in">Checked In</option>
+            <option value="checked-out">Checked Out</option>
+        </select>
+        <input
+            class="form-input"
+            type="text"
+            id="filter-search"
+            placeholder="Search name, room, city..."
+        >
+    </div>
+</div>
+
+<div id="entries-table-container">
+    <div class="loading-state">Loading entries...</div>
+</div>
+
+<div id="pagination-container" class="pagination"></div>
+
+<!-- Check-out Modal -->
+<div id="checkout-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3 class="modal-title">Record Check-Out</h3>
+        <p class="modal-subtitle" id="checkout-guest-name"></p>
+        <div class="form-group">
+            <label class="form-label" for="checkout-datetime">Check-Out Date & Time</label>
+            <input class="form-input" type="datetime-local" id="checkout-datetime">
+            <span class="form-error" data-error="checkout_datetime"></span>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" type="button" id="checkout-cancel">Cancel</button>
+            <button class="btn btn-primary" type="button" id="checkout-confirm">Record Check-Out</button>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box--wide">
+        <div class="modal-header-row">
+            <h3 class="modal-title">Entry Details</h3>
+            <button class="btn btn-ghost btn-sm modal-close-btn" type="button" id="detail-close">Close</button>
+        </div>
+        <div id="detail-content"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    let currentPage = 1;
+    let checkoutEntryId = null;
+
+    const dateInput = document.getElementById('filter-date');
+    const statusInput = document.getElementById('filter-status');
+    const searchInput = document.getElementById('filter-search');
+
+    // Set date input to today as default
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.value = today;
+
+    // Debounce search
+    let searchTimeout;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => { currentPage = 1; loadEntries(); }, 300);
+    });
+    dateInput.addEventListener('change', function() { currentPage = 1; loadEntries(); });
+    statusInput.addEventListener('change', function() { currentPage = 1; loadEntries(); });
+
+    async function loadEntries() {
+        const container = document.getElementById('entries-table-container');
+        const params = new URLSearchParams({
+            page: currentPage,
+            per_page: 15,
+            date: dateInput.value || '',
+            status: statusInput.value || '',
+            search: searchInput.value.trim() || '',
+        });
+
+        try {
+            const res = await fetch('/api/entries?' + params);
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const data = await res.json();
+            renderTable(data.entries);
+            renderPagination(data.total, data.page, data.per_page, data.total_pages);
+        } catch(e) {
+            container.innerHTML = '<div class="error-state">Failed to load entries.</div>';
+        }
+    }
+
+    function renderTable(entries) {
+        const container = document.getElementById('entries-table-container');
+        if (!entries || entries.length === 0) {
+            container.innerHTML = '<div class="empty-state">No entries found for the selected filters.</div>';
+            return;
+        }
+
+        let html = '<div class="table-wrapper"><table class="data-table"><thead><tr>' +
+            '<th>#</th><th>Guest Name</th><th>Father Name</th><th>CNIC</th>' +
+            '<th>Rooms</th><th>Guests</th><th>City</th><th>Check-In</th>' +
+            '<th>Check-Out</th><th>Verified</th><th>Status</th><th>Actions</th>' +
+            '</tr></thead><tbody>';
+
+        entries.forEach(function(e, idx) {
+            const checkIn = e.check_in_datetime ? new Date(e.check_in_datetime).toLocaleString('en-PK', {dateStyle:'medium', timeStyle:'short'}) : '--';
+            const checkOut = e.check_out_datetime ? new Date(e.check_out_datetime).toLocaleString('en-PK', {dateStyle:'medium', timeStyle:'short'}) : '--';
+            const statusClass = e.status === 'checked-in' ? 'status-badge status-badge--active' : 'status-badge status-badge--done';
+            const verifiedBadge = e.is_verified ? '<span class="verified-yes">Yes</span>' : '<span class="verified-no">No</span>';
+
+            html += '<tr>' +
+                '<td class="td-muted">' + ((currentPage - 1) * 15 + idx + 1) + '</td>' +
+                '<td class="td-strong" style="cursor:pointer" data-view="' + e.id + '">' + escHtml(e.primary_guest_name) + '</td>' +
+                '<td>' + escHtml(e.primary_guest_father_name) + '</td>' +
+                '<td class="td-mono">' + escHtml(e.primary_cnic_masked) + '</td>' +
+                '<td class="td-mono">' + escHtml(e.room_numbers) + '</td>' +
+                '<td>' + e.total_guests + '</td>' +
+                '<td>' + escHtml(e.city) + '</td>' +
+                '<td>' + checkIn + '</td>' +
+                '<td>' + checkOut + '</td>' +
+                '<td>' + verifiedBadge + '</td>' +
+                '<td><span class="' + statusClass + '">' + e.status + '</span></td>' +
+                '<td class="td-actions">';
+
+            if (e.status === 'checked-in') {
+                html += '<button class="btn btn-outline btn-xs" data-checkout="' + e.id + '" title="Check Out">Check Out</button> ';
+            }
+            html += '<button class="btn btn-ghost btn-xs" data-view="' + e.id + '" title="View Details">View</button> ';
+            html += '<button class="btn btn-ghost btn-xs" data-delete="' + e.id + '" title="Delete" style="color:#dc2626">Delete</button>';
+            html += '</td></tr>';
+        });
+
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+
+        // Attach events
+        container.querySelectorAll('[data-view]').forEach(btn => {
+            btn.addEventListener('click', () => viewEntry(parseInt(btn.getAttribute('data-view'))));
+        });
+        container.querySelectorAll('[data-checkout]').forEach(btn => {
+            btn.addEventListener('click', () => openCheckoutModal(parseInt(btn.getAttribute('data-checkout'))));
+        });
+        container.querySelectorAll('[data-delete]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = parseInt(btn.getAttribute('data-delete'));
+                showConfirm('Are you sure you want to delete this entry? This action cannot be undone.', async function() {
+                    try {
+                        const res = await fetch('/api/entries/' + id, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) { showToast('Entry deleted.', 'success'); loadEntries(); }
+                        else { showToast(data.error || 'Delete failed.', 'error'); }
+                    } catch(e) { showToast('Network error.', 'error'); }
+                });
+            });
+        });
+    }
+
+    function renderPagination(total, page, perPage, totalPages) {
+        const container = document.getElementById('pagination-container');
+        if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+        let html = '<span class="pagination-info">Showing page ' + page + ' of ' + totalPages + ' (' + total + ' entries)</span>';
+        html += '<div class="pagination-buttons">';
+        if (page > 1) html += '<button class="btn btn-outline btn-sm" data-page="' + (page-1) + '">Previous</button>';
+        
+        // Show page numbers
+        let start = Math.max(1, page - 2);
+        let end = Math.min(totalPages, page + 2);
+        for (let i = start; i <= end; i++) {
+            const active = i === page ? ' btn-primary' : ' btn-outline';
+            html += '<button class="btn btn-sm' + active + '" data-page="' + i + '">' + i + '</button>';
+        }
+
+        if (page < totalPages) html += '<button class="btn btn-outline btn-sm" data-page="' + (page+1) + '">Next</button>';
+        html += '</div>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('[data-page]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentPage = parseInt(btn.getAttribute('data-page'));
+                loadEntries();
+            });
+        });
+    }
+
+    // --- View entry detail ---
+    async function viewEntry(id) {
+        const modal = document.getElementById('detail-modal');
+        const content = document.getElementById('detail-content');
+        content.innerHTML = '<div class="loading-state">Loading...</div>';
+        modal.classList.remove('hidden');
+
+        try {
+            const res = await fetch('/api/entries/' + id);
+            const data = await res.json();
+            if (!data.success) { content.innerHTML = '<div class="error-state">Entry not found.</div>'; return; }
+            const e = data.entry;
+
+            let agHtml = '';
+            if (e.additional_guests && e.additional_guests.length > 0) {
+                agHtml = '<tr><td class="summary-label">Additional Guests</td><td>' +
+                    e.additional_guests.map(g => escHtml(g.guest_name) + ' (' + g.cnic_masked + ')').join('<br>') +
+                    '</td></tr>';
+            }
+
+            content.innerHTML =
+                '<table class="summary-table">' +
+                '<tr><td class="summary-label">Entry ID</td><td>' + e.id + '</td></tr>' +
+                '<tr><td class="summary-label">CNIC</td><td class="td-mono">' + escHtml(e.primary_cnic_masked) + '</td></tr>' +
+                '<tr><td class="summary-label">Guest Name</td><td>' + escHtml(e.primary_guest_name) + '</td></tr>' +
+                '<tr><td class="summary-label">Father Name</td><td>' + escHtml(e.primary_guest_father_name) + '</td></tr>' +
+                agHtml +
+                '<tr><td class="summary-label">Address</td><td>' + escHtml(e.address) + '</td></tr>' +
+                '<tr><td class="summary-label">Phone</td><td>' + escHtml(e.phone || 'Not provided') + '</td></tr>' +
+                '<tr><td class="summary-label">Location</td><td>' + escHtml(e.city) + ', ' + escHtml(e.province) + ', ' + escHtml(e.country) + '</td></tr>' +
+                '<tr><td class="summary-label">Guests</td><td>' + e.male_count + ' Male, ' + e.female_count + ' Female, ' + e.children_count + ' Children (Total: ' + e.total_guests + ')</td></tr>' +
+                '<tr><td class="summary-label">Check-In</td><td>' + escHtml(e.check_in_datetime || '--') + '</td></tr>' +
+                '<tr><td class="summary-label">Check-Out</td><td>' + escHtml(e.check_out_datetime || 'Not yet') + '</td></tr>' +
+                '<tr><td class="summary-label">Room(s)</td><td class="td-mono">' + escHtml(e.room_numbers) + '</td></tr>' +
+                '<tr><td class="summary-label">Purpose of Visit</td><td>' + escHtml(e.purpose_of_visit || 'Not specified') + '</td></tr>' +
+                '<tr><td class="summary-label">Verified</td><td>' + (e.is_verified ? 'Yes' : 'No') + '</td></tr>' +
+                '<tr><td class="summary-label">Status</td><td>' + e.status + '</td></tr>' +
+                '<tr><td class="summary-label">Recorded At</td><td>' + escHtml(e.created_at || '--') + '</td></tr>' +
+                '</table>';
+        } catch(e) {
+            content.innerHTML = '<div class="error-state">Failed to load entry details.</div>';
+        }
+    }
+
+    document.getElementById('detail-close').addEventListener('click', () => {
+        document.getElementById('detail-modal').classList.add('hidden');
+    });
+    document.getElementById('detail-modal').addEventListener('click', function(e) {
+        if (e.target === this) this.classList.add('hidden');
+    });
+
+    // --- Check-out modal ---
+    function openCheckoutModal(id) {
+        checkoutEntryId = id;
+        document.querySelector('[data-error="checkout_datetime"]').textContent = '';
+        // Find the entry name from the table
+        const row = document.querySelector('[data-checkout="' + id + '"]').closest('tr');
+        const name = row ? row.querySelector('.td-strong').textContent : 'Guest';
+        document.getElementById('checkout-guest-name').textContent = name;
+        // Set default to now
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60000);
+        document.getElementById('checkout-datetime').value = local.toISOString().slice(0, 16);
+        document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('checkout-cancel').addEventListener('click', () => {
+        document.getElementById('checkout-modal').classList.add('hidden');
+    });
+    document.getElementById('checkout-modal').addEventListener('click', function(e) {
+        if (e.target === this) this.classList.add('hidden');
+    });
+
+    document.getElementById('checkout-confirm').addEventListener('click', async function() {
+        const dt = document.getElementById('checkout-datetime').value;
+        if (!dt) { document.querySelector('[data-error="checkout_datetime"]').textContent = 'Please select a date/time.'; return; }
+
+        this.disabled = true;
+        this.textContent = 'Saving...';
+
+        try {
+            const res = await fetch('/api/entries/' + checkoutEntryId + '/checkout', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ check_out_datetime: dt }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Check-out recorded successfully.', 'success');
+                document.getElementById('checkout-modal').classList.add('hidden');
+                loadEntries();
+            } else {
+                document.querySelector('[data-error="checkout_datetime"]').textContent = data.error || 'Failed.';
+            }
+        } catch(e) {
+            document.querySelector('[data-error="checkout_datetime"]').textContent = 'Network error.';
+        } finally {
+            this.disabled = false;
+            this.textContent = 'Record Check-Out';
+        }
+    });
+
+    // Initial load
+    loadEntries();
+})();
+</script>
+{% endblock %}

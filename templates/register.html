@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% set show_nav = False %}
+{% block title %}Register - Hotel Management{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Set up your hotel management system</p>
+        </div>
+        <form id="register-form" class="auth-form" autocomplete="on">
+            <div class="form-group">
+                <label class="form-label" for="hotel_name">Hotel Name</label>
+                <input
+                    class="form-input"
+                    type="text"
+                    id="hotel_name"
+                    name="hotel_name"
+                    autocomplete="organization"
+                    required
+                    placeholder="e.g. Grand Palace Hotel"
+                >
+                <span class="form-error" data-error="hotel_name"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reg-username">Username</label>
+                <input
+                    class="form-input"
+                    type="text"
+                    id="reg-username"
+                    name="username"
+                    autocomplete="username"
+                    required
+                    placeholder="Choose a username"
+                >
+                <span class="form-error" data-error="username"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reg-password">Password</label>
+                <input
+                    class="form-input"
+                    type="password"
+                    id="reg-password"
+                    name="password"
+                    autocomplete="new-password"
+                    required
+                    placeholder="Minimum 6 characters"
+                >
+                <span class="form-error" data-error="password"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reg-confirm">Confirm Password</label>
+                <input
+                    class="form-input"
+                    type="password"
+                    id="reg-confirm"
+                    name="confirm_password"
+                    autocomplete="new-password"
+                    required
+                    placeholder="Re-enter password"
+                >
+                <span class="form-error" data-error="confirm_password"></span>
+            </div>
+            <div id="register-error" class="form-global-error hidden"></div>
+            <button type="submit" class="btn btn-primary btn-full" id="register-submit">
+                Create Account
+            </button>
+        </form>
+        <div class="auth-footer">
+            Already have an account? <a href="/login" class="auth-link">Sign in</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const form = document.getElementById('register-form');
+    const errorEl = document.getElementById('register-error');
+    const submitBtn = document.getElementById('register-submit');
+
+    function showFieldError(field, msg) {
+        const el = document.querySelector(`[data-error="${field}"]`);
+        if (el) { el.textContent = msg; }
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.form-error').forEach(e => e.textContent = '');
+        errorEl.classList.add('hidden');
+        errorEl.textContent = '';
+    }
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        clearErrors();
+
+        const hotel_name = document.getElementById('hotel_name').value.trim();
+        const username = document.getElementById('reg-username').value.trim();
+        const password = document.getElementById('reg-password').value;
+        const confirm = document.getElementById('reg-confirm').value;
+
+        let hasError = false;
+        if (!hotel_name) { showFieldError('hotel_name', 'Hotel name is required.'); hasError = true; }
+        if (!username) { showFieldError('username', 'Username is required.'); hasError = true; }
+        if (!password) { showFieldError('password', 'Password is required.'); hasError = true; }
+        if (!confirm) { showFieldError('confirm_password', 'Please confirm your password.'); hasError = true; }
+        if (password && confirm && password !== confirm) {
+            showFieldError('confirm_password', 'Passwords do not match.');
+            hasError = true;
+        }
+        if (password && password.length < 6) {
+            showFieldError('password', 'Password must be at least 6 characters.');
+            hasError = true;
+        }
+        if (hasError) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating account...';
+
+        try {
+            const res = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, hotel_name }),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                window.location.href = '/login';
+            } else {
+                errorEl.textContent = data.error || 'Registration failed.';
+                errorEl.classList.remove('hidden');
+            }
+        } catch (err) {
+            errorEl.textContent = 'Network error. Please try again.';
+            errorEl.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Create Account';
+        }
+    });
+})();
+</script>
+{% endblock %}

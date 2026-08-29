@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}New Guest Entry - {{ user.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">New Guest Entry</h1>
+        <p class="page-subtitle">Record a new guest check-in</p>
+    </div>
+</div>
+
+<form id="entry-form" novalidate>
+    <!-- Step 1: CNIC -->
+    <div class="form-section form-section--active" data-step="1">
+        <div class="step-indicator">
+            <span class="step-num">1</span>
+            <h2 class="step-title">Primary Guest CNIC</h2>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="primary_cnic">CNIC Number</label>
+            <input
+                class="form-input"
+                type="text"
+                id="primary_cnic"
+                placeholder="00000-0000000-0"
+                maxlength="15"
+                autocomplete="off"
+            >
+            <span class="form-hint">Format: 00000-0000000-0</span>
+            <span class="form-error" data-error="primary_cnic"></span>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-primary" id="step1-next">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 2: Names -->
+    <div class="form-section" data-step="2">
+        <div class="step-indicator">
+            <span class="step-num">2</span>
+            <h2 class="step-title">Guest Details</h2>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="guest_name">Guest Name</label>
+                <input class="form-input" type="text" id="guest_name" placeholder="Full name" maxlength="100">
+                <span class="form-error" data-error="guest_name"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="father_name">Father Name</label>
+                <input class="form-input" type="text" id="father_name" placeholder="Father's full name" maxlength="100">
+                <span class="form-error" data-error="father_name"></span>
+            </div>
+        </div>
+
+        <!-- Additional guests -->
+        <div class="additional-guests-section">
+            <div class="additional-guests-header">
+                <span class="form-label" style="margin-bottom:0">Additional Guests</span>
+                <button type="button" class="btn btn-outline btn-sm" id="add-guest-btn">
+                    + Add Guest
+                </button>
+            </div>
+            <div id="additional-guests-list"></div>
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" data-prev="2">Back</button>
+            <button type="button" class="btn btn-primary" id="step2-next">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 3: Address & Contact -->
+    <div class="form-section" data-step="3">
+        <div class="step-indicator">
+            <span class="step-num">3</span>
+            <h2 class="step-title">Address & Contact</h2>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="address">Address</label>
+            <textarea class="form-input form-textarea" id="address" placeholder="Full address" rows="2" maxlength="300"></textarea>
+            <span class="form-error" data-error="address"></span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="phone">Phone Number <span class="form-optional">(optional)</span></label>
+            <input class="form-input" type="tel" id="phone" placeholder="e.g. 03001234567" maxlength="15">
+            <span class="form-error" data-error="phone"></span>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" data-prev="3">Back</button>
+            <button type="button" class="btn btn-primary" id="step3-next">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 4: Location -->
+    <div class="form-section" data-step="4">
+        <div class="step-indicator">
+            <span class="step-num">4</span>
+            <h2 class="step-title">Location</h2>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Country</label>
+            <input class="form-input" type="text" value="Pakistan" disabled>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="province">Province</label>
+            <select class="form-input" id="province">
+                <option value="">Select Province</option>
+            </select>
+            <span class="form-error" data-error="province"></span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="city">City</label>
+            <select class="form-input" id="city" disabled>
+                <option value="">Select province first</option>
+            </select>
+            <span class="form-error" data-error="city"></span>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" data-prev="4">Back</button>
+            <button type="button" class="btn btn-primary" id="step4-next">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 5: Stay Details -->
+    <div class="form-section" data-step="5">
+        <div class="step-indicator">
+            <span class="step-num">5</span>
+            <h2 class="step-title">Stay Details</h2>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Number of Guests</label>
+            <div class="guest-counts-row">
+                <div class="count-field">
+                    <label class="count-label" for="male_count">Male</label>
+                    <input class="form-input count-input" type="number" id="male_count" value="1" min="0" max="50">
+                </div>
+                <div class="count-field">
+                    <label class="count-label" for="female_count">Female</label>
+                    <input class="form-input count-input" type="number" id="female_count" value="0" min="0" max="50">
+                </div>
+                <div class="count-field">
+                    <label class="count-label" for="children_count">Children</label>
+                    <input class="form-input count-input" type="number" id="children_count" value="0" min="0" max="50">
+                </div>
+            </div>
+            <span class="form-error" data-error="guest_counts"></span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="checkin_datetime">Check-In Date & Time</label>
+            <input class="form-input" type="datetime-local" id="checkin_datetime" disabled>
+            <span class="form-hint">Auto-filled with current date and time</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Check-Out Date & Time</label>
+            <div class="form-input" style="color:var(--color-text-muted);background:var(--color-border-light);cursor:default">To be recorded later from Entries page</div>
+            <span class="form-hint">Check-out can be recorded from the Entries History page</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="room_numbers">Room Number(s)</label>
+            <input class="form-input" type="text" id="room_numbers" placeholder="e.g. 101, 102-A, 203/B">
+            <span class="form-hint">Separate multiple rooms with commas</span>
+            <span class="form-error" data-error="room_numbers"></span>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" data-prev="5">Back</button>
+            <button type="button" class="btn btn-primary" id="step5-next">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 6: Final -->
+    <div class="form-section" data-step="6">
+        <div class="step-indicator">
+            <span class="step-num">6</span>
+            <h2 class="step-title">Verification & Submit</h2>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="purpose_of_visit">Purpose of Visit <span class="form-optional">(optional)</span></label>
+            <input class="form-input" type="text" id="purpose_of_visit" placeholder="e.g. Business, Tourism, Family visit" maxlength="200">
+            <span class="form-error" data-error="purpose_of_visit"></span>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Guest Verified?</label>
+            <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="is_verified" value="true"> Yes
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="is_verified" value="false" checked> No
+                </label>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="entry-summary" id="entry-summary">
+            <h3 class="summary-heading">Review Entry</h3>
+            <div id="summary-content"></div>
+        </div>
+
+        <div id="submit-error" class="form-global-error hidden"></div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" data-prev="6">Back</button>
+            <button type="submit" class="btn btn-primary" id="submit-btn">Submit Entry</button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    let currentStep = 1;
+    const totalSteps = 6;
+    let additionalGuests = [];
+
+    // --- CNIC auto-formatting ---
+    const cnicInput = document.getElementById('primary_cnic');
+    cnicInput.addEventListener('input', function(e) {
+        let val = this.value.replace(/[^0-9]/g, '');
+        if (val.length > 13) val = val.substring(0, 13);
+        if (val.length > 5) val = val.substring(0,5) + '-' + val.substring(5);
+        if (val.length > 13) val = val.substring(0,13) + '-' + val.substring(13);
+        this.value = val;
+    });
+
+    // --- Auto-fill check-in datetime ---
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const local = new Date(now.getTime() - offset * 60000);
+    document.getElementById('checkin_datetime').value = local.toISOString().slice(0, 16);
+
+    // --- Load provinces ---
+    const provinceSelect = document.getElementById('province');
+    const citySelect = document.getElementById('city');
+
+    async function loadProvinces() {
+        try {
+            const res = await fetch('/api/provinces');
+            const data = await res.json();
+            data.provinces.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p; opt.textContent = p;
+                provinceSelect.appendChild(opt);
+            });
+        } catch(e) { /* silent */ }
+    }
+    loadProvinces();
+
+    provinceSelect.addEventListener('change', async function() {
+ const prov = this.value;
+        citySelect.innerHTML = '<option value="">Loading...</option>';
+        citySelect.disabled = true;
+        if (!prov) { citySelect.innerHTML = '<option value="">Select province first</option>'; return; }
+        try {
+            const res = await fetch('/api/cities/' + encodeURIComponent(prov));
+            const data = await res.json();
+            citySelect.innerHTML = '<option value="">Select City</option>';
+            data.cities.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c; opt.textContent = c;
+                citySelect.appendChild(opt);
+            });
+            citySelect.disabled = false;
+        } catch(e) { citySelect.innerHTML = '<option value="">Error loading cities</option>'; }
+    });
+
+    // --- Additional guests ---
+    document.getElementById('add-guest-btn').addEventListener('click', function() {
+        const idx = additionalGuests.length;
+        additionalGuests.push({ guest_name: '', cnic: '' });
+        renderAdditionalGuests();
+    });
+
+    function renderAdditionalGuests() {
+        const list = document.getElementById('additional-guests-list');
+        list.innerHTML = '';
+        additionalGuests.forEach(function(g, i) {
+            const div = document.createElement('div');
+            div.className = 'additional-guest-row';
+            div.innerHTML =
+                '<div class="form-group" style="flex:1;margin-bottom:0">' +
+                '<input class="form-input" type="text" placeholder="Guest name" value="' + escAttr(g.guest_name) + '" data-ag-name="' + i + '" maxlength="100">' +
+                '</div>' +
+                '<div class="form-group" style="flex:1;margin-bottom:0">' +
+                '<input class="form-input" type="text" placeholder="CNIC: 00000-0000000-0" value="' + escAttr(g.cnic) + '" data-ag-cnic="' + i + '" maxlength="15">' +
+                '</div>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-remove-ag="' + i + '" title="Remove" style="color:#dc2626">&times;</button>';
+            list.appendChild(div);
+
+            // CNIC auto-format for additional guests
+            const cnicInp = div.querySelector('[data-ag-cnic]');
+            cnicInp.addEventListener('input', function() {
+                let val = this.value.replace(/[^0-9]/g, '');
+                if (val.length > 13) val = val.substring(0, 13);
+                if (val.length > 5) val = val.substring(0,5) + '-' + val.substring(5);
+                if (val.length > 13) val = val.substring(0,13) + '-' + val.substring(13);
+                this.value = val;
+                additionalGuests[i].cnic = this.value;
+            });
+
+            div.querySelector('[data-ag-name]').addEventListener('input', function() {
+                additionalGuests[i].guest_name = this.value;
+            });
+            div.querySelector('[data-remove-ag]').addEventListener('click', function() {
+                additionalGuests.splice(i, 1);
+                renderAdditionalGuests();
+            });
+        });
+    }
+
+    // --- Step navigation ---
+    function showStep(n) {
+        document.querySelectorAll('.form-section').forEach(s => s.classList.remove('form-section--active'));
+        const target = document.querySelector('[data-step="' + n + '"]');
+        if (target) target.classList.add('form-section--active');
+        currentStep = n;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (n === 6) buildSummary();
+    }
+
+    function showFieldError(field, msg) {
+        const el = document.querySelector('[data-error="' + field + '"]');
+        if (el) el.textContent = msg;
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.form-error').forEach(e => e.textContent = '');
+        document.getElementById('submit-error').classList.add('hidden');
+    }
+
+    // Step 1 next
+    document.getElementById('step1-next').addEventListener('click', function() {
+        clearErrors();
+        const cnic = cnicInput.value.trim();
+        if (!cnic || !/^\d{5}-\d{7}-\d{1}$/.test(cnic)) {
+            showFieldError('primary_cnic', 'CNIC must be in format: 00000-0000000-0'); return;
+        }
+        showStep(2);
+    });
+
+    // Step 2 next
+    document.getElementById('step2-next').addEventListener('click', function() {
+        clearErrors();
+        const name = document.getElementById('guest_name').value.trim();
+        const fname = document.getElementById('father_name').value.trim();
+        let ok = true;
+        if (!name || name.length < 2) { showFieldError('guest_name', 'Guest name is required (min 2 chars).'); ok = false; }
+        if (!/^[a-zA-Z\s.'-]+$/.test(name)) { showFieldError('guest_name', 'Name contains invalid characters.'); ok = false; }
+        if (!fname || fname.length < 2) { showFieldError('father_name', 'Father name is required (min 2 chars).'); ok = false; }
+        if (!/^[a-zA-Z\s.'-]+$/.test(fname)) { showFieldError('father_name', 'Father name contains invalid characters.'); ok = false; }
+
+        // Validate additional guests
+        additionalGuests.forEach(function(g, i) {
+            if (!g.guest_name || g.guest_name.trim().length < 2) {
+                showFieldError('guest_name', 'Additional guest ' + (i+1) + ': name required.'); ok = false;
+            }
+            if (!g.cnic || !/^\d{5}-\d{7}-\d{1}$/.test(g.cnic)) {
+                showFieldError('guest_name', 'Additional guest ' + (i+1) + ': invalid CNIC.'); ok = false;
+            }
+        });
+
+        if (ok) showStep(3);
+    });
+
+    // Step 3 next
+    document.getElementById('step3-next').addEventListener('click', function() {
+        clearErrors();
+        const addr = document.getElementById('address').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        let ok = true;
+        if (!addr || addr.length < 5) { showFieldError('address', 'Address is required (min 5 chars).'); ok = false; }
+        if (phone && !/^\+?92\d{9,10}$|^0\d{10}$|^\d{11}$/.test(phone)) {
+            showFieldError('phone', 'Invalid phone number format.'); ok = false;
+        }
+        if (ok) showStep(4);
+    });
+
+    // Step 4 next
+    document.getElementById('step4-next').addEventListener('click', function() {
+        clearErrors();
+        const prov = provinceSelect.value;
+        const city = citySelect.value;
+        let ok = true;
+        if (!prov) { showFieldError('province', 'Please select a province.'); ok = false; }
+        if (!city) { showFieldError('city', 'Please select a city.'); ok = false; }
+        if (ok) showStep(5);
+    });
+
+    // Step 5 next
+    document.getElementById('step5-next').addEventListener('click', function() {
+        clearErrors();
+        const m = parseInt(document.getElementById('male_count').value) || 0;
+        const f = parseInt(document.getElementById('female_count').value) || 0;
+        const c = parseInt(document.getElementById('children_count').value) || 0;
+        const rooms = document.getElementById('room_numbers').value.trim();
+        let ok = true;
+        if (m + f + c < 1) { showFieldError('guest_counts', 'At least 1 guest required.'); ok = false; }
+        if (m < 0 || f < 0 || c < 0) { showFieldError('guest_counts', 'Counts cannot be negative.'); ok = false; }
+        if (!rooms) { showFieldError('room_numbers', 'Room number(s) is required.'); ok = false; }
+        if (ok) showStep(6);
+    });
+
+    // Back buttons
+    document.querySelectorAll('[data-prev]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const step = parseInt(this.getAttribute('data-prev'));
+            showStep(step - 1);
+        });
+    });
+
+    // --- Summary ---
+    function buildSummary() {
+        const el = document.getElementById('summary-content');
+        const m = parseInt(document.getElementById('male_count').value) || 0;
+        const f = parseInt(document.getElementById('female_count').value) || 0;
+        const c = parseInt(document.getElementById('children_count').value) || 0;
+        const verified = document.querySelector('input[name="is_verified"]:checked').value;
+        const additional = additionalGuests.length;
+
+        let agHtml = '';
+        if (additional > 0) {
+            agHtml = '<tr><td class="summary-label">Additional Guests</td><td>' +
+                additionalGuests.map(g => escHtml(g.guest_name) + ' (' + g.cnic + ')').join(', ') +
+                '</td></tr>';
+        }
+
+        el.innerHTML =
+            '<table class="summary-table">' +
+            '<tr><td class="summary-label">CNIC</td><td class="td-mono">' + escHtml(cnicInput.value) + '</td></tr>' +
+            '<tr><td class="summary-label">Guest Name</td><td>' + escHtml(document.getElementById('guest_name').value) + '</td></tr>' +
+            '<tr><td class="summary-label">Father Name</td><td>' + escHtml(document.getElementById('father_name').value) + '</td></tr>' +
+            agHtml +
+            '<tr><td class="summary-label">Address</td><td>' + escHtml(document.getElementById('address').value) + '</td></tr>' +
+            '<tr><td class="summary-label">Phone</td><td>' + escHtml(document.getElementById('phone').value || 'Not provided') + '</td></tr>' +
+            '<tr><td class="summary-label">Location</td><td>' + escHtml(document.getElementById('city').value) + ', ' + escHtml(document.getElementById('province').value) + ', Pakistan</td></tr>' +
+            '<tr><td class="summary-label">Guests</td><td>' + m + ' Male, ' + f + ' Female, ' + c + ' Children (Total: ' + (m+f+c) + ')</td></tr>' +
+            '<tr><td class="summary-label">Check-In</td><td>' + escHtml(document.getElementById('checkin_datetime').value) + '</td></tr>' +
+            '<tr><td class="summary-label">Room(s)</td><td class="td-mono">' + escHtml(document.getElementById('room_numbers').value) + '</td></tr>' +
+            '<tr><td class="summary-label">Verified</td><td>' + (verified === 'true' ? 'Yes' : 'No') + '</td></tr>' +
+            '</table>';
+    }
+
+    // --- Submit ---
+    document.getElementById('entry-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        clearErrors();
+
+        const payload = {
+            primary_cnic: cnicInput.value.trim(),
+            guest_name: document.getElementById('guest_name').value.trim(),
+            father_name: document.getElementById('father_name').value.trim(),
+            additional_guests: additionalGuests.filter(g => g.guest_name.trim() && g.cnic.trim()),
+            address: document.getElementById('address').value.trim(),
+            phone: document.getElementById('phone').value.trim() || null,
+            province: provinceSelect.value,
+            city: citySelect.value,
+            male_count: parseInt(document.getElementById('male_count').value) || 0,
+            female_count: parseInt(document.getElementById('female_count').value) || 0,
+            children_count: parseInt(document.getElementById('children_count').value) || 0,
+            room_numbers: document.getElementById('room_numbers').value.trim(),
+            purpose_of_visit: document.getElementById('purpose_of_visit').value.trim() || null,
+            is_verified: document.querySelector('input[name="is_verified"]:checked').value === 'true',
+        };
+
+        const submitBtn = document.getElementById('submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+
+        try {
+            const res = await fetch('/api/guest-entry', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Guest entry recorded successfully.', 'success');
+                // Reset form
+                document.getElementById('entry-form').reset();
+                additionalGuests = [];
+                renderAdditionalGuests();
+                document.getElementById('checkin_datetime').value = local.toISOString().slice(0, 16);
+                document.querySelector('input[name="is_verified"][value="false"]').checked = true;
+                showStep(1);
+            } else {
+                const errEl = document.getElementById('submit-error');
+                errEl.textContent = data.error || 'Submission failed.';
+                errEl.classList.remove('hidden');
+            }
+        } catch(err) {
+            const errEl = document.getElementById('submit-error');
+            errEl.textContent = 'Network error. Please try again.';
+            errEl.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Entry';
+        }
+    });
+})();
+</script>
+{% endblock %}

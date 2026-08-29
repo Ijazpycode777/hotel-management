@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ user.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle" id="dashboard-date"></p>
+    </div>
+    <a href="/guest-entry" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;vertical-align:-2px"><path d="M8 1v14M1 8h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        New Guest Entry
+    </a>
+</div>
+
+<div class="stats-grid" id="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Today's Entries</div>
+        <div class="stat-value" id="stat-today-entries">--</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Currently Checked In</div>
+        <div class="stat-value" id="stat-checked-in">--</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Rooms Occupied</div>
+        <div class="stat-value" id="stat-rooms">--</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Guests Today</div>
+        <div class="stat-value" id="stat-guests">--</div>
+    </div>
+</div>
+
+<div class="dashboard-sections">
+    <section class="dashboard-section">
+        <div class="section-header">
+            <h2 class="section-title">Today's Arrivals</h2>
+            <a href="/entries" class="section-link">View all entries</a>
+        </div>
+        <div id="today-entries-container">
+            <div class="loading-state">Loading...</div>
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-header">
+            <h2 class="section-title">Currently Checked In</h2>
+        </div>
+        <div id="checked-in-container">
+            <div class="loading-state">Loading...</div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    async function loadDashboard() {
+        try {
+            const res = await fetch('/api/dashboard');
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const data = await res.json();
+
+            // Date
+            document.getElementById('dashboard-date').textContent = 'Today: ' + data.today_date;
+
+            // Stats
+            document.getElementById('stat-today-entries').textContent = data.today_entries_count;
+            document.getElementById('stat-checked-in').textContent = data.checked_in_count;
+            document.getElementById('stat-rooms').textContent = data.occupied_rooms_count;
+            document.getElementById('stat-guests').textContent = data.total_guests_today;
+
+            // Today's arrivals
+            renderEntriesList(
+                document.getElementById('today-entries-container'),
+                data.today_entries,
+                'No arrivals today.'
+            );
+
+            // Currently checked in
+            renderEntriesList(
+                document.getElementById('checked-in-container'),
+                data.recent_checked_in,
+                'No guests currently checked in.'
+            );
+        } catch (err) {
+            document.getElementById('today-entries-container').innerHTML =
+                '<div class="error-state">Failed to load dashboard data.</div>';
+            document.getElementById('checked-in-container').innerHTML =
+                '<div class="error-state">Failed to load data.</div>';
+        }
+    }
+
+    function renderEntriesList(container, entries, emptyMsg) {
+        if (!entries || entries.length === 0) {
+            container.innerHTML = '<div class="empty-state">' + emptyMsg + '</div>';
+            return;
+        }
+        let html = '<div class="table-wrapper"><table class="data-table"><thead><tr>' +
+            '<th>Guest Name</th><th>Father Name</th><th>CNIC</th><th>Rooms</th>' +
+            '<th>Guests</th><th>Check-In</th><th>Status</th>' +
+            '</tr></thead><tbody>';
+        entries.forEach(function(e) {
+            const statusClass = e.status === 'checked-in' ? 'status-badge status-badge--active' : 'status-badge status-badge--done';
+            const checkIn = e.check_in_datetime ? new Date(e.check_in_datetime).toLocaleString('en-PK', {dateStyle:'medium', timeStyle:'short'}) : '--';
+            html += '<tr>' +
+                '<td class="td-strong">' + escHtml(e.primary_guest_name) + '</td>' +
+                '<td>' + escHtml(e.primary_guest_father_name) + '</td>' +
+                '<td class="td-mono">' + escHtml(e.primary_cnic_masked) + '</td>' +
+                '<td class="td-mono">' + escHtml(e.room_numbers) + '</td>' +
+                '<td>' + e.total_guests + ' (M:' + e.male_count + ' F:' + e.female_count + ' C:' + e.children_count + ')</td>' +
+                '<td>' + checkIn + '</td>' +
+                '<td><span class="' + statusClass + '">' + e.status + '</span></td>' +
+                '</tr>';
+        });
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    }
+
+    loadDashboard();
+})();
+</script>
+{% endblock %}

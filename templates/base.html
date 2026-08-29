@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hotel Management{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {% if show_nav is not defined %}{% set show_nav = True %}{% endif %}
+    {% if show_nav and user %}
+    <nav class="nav-bar">
+        <div class="nav-inner">
+            <a href="/dashboard" class="nav-brand">{{ user.hotel_name }}</a>
+            <div class="nav-links">
+                <a href="/dashboard" class="nav-link" data-nav="dashboard">Dashboard</a>
+                <a href="/guest-entry" class="nav-link" data-nav="guest-entry">New Entry</a>
+                <a href="/entries" class="nav-link" data-nav="entries">Entries</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">{{ user.username }}</span>
+                <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Logout</button>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="main-content {% if not show_nav or not user %}main-content--auth{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Confirm dialog -->
+    <div id="confirm-overlay" class="confirm-overlay hidden">
+        <div class="confirm-box">
+            <p id="confirm-message" class="confirm-message"></p>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" id="confirm-cancel" type="button">Cancel</button>
+                <button class="btn btn-danger" id="confirm-ok" type="button">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
